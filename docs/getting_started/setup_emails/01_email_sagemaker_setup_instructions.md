@@ -4,6 +4,18 @@ Suggested subject:
 
 > MMJL SageMaker transfer and setup instructions
 
+## Transfer guide status
+
+Dave has a later, easier-to-follow version of these instructions for
+environments where installing a package is impractical. It clarifies the
+paste order, variable names, and when to initialize them. Incorporate that
+revision here when it is available for the public repository.
+
+The source blocks in emails 03–06 and the notebook JSON in email 02 remain
+the self-contained transfer route. Use email 02 for its source discovery
+cell. The separate notebook in this folder starts with an import and
+assumes MMJL is already on the Python path.
+
 ## Target SageMaker layout
 
 ```text
