@@ -1,0 +1,11 @@
+-r requirements.txt
+
+numpy
+scipy
+scikit-learn
+
+torch
+
+# # and, as needed
+# torchvision
+# torchaudio
