@@ -83,7 +83,9 @@ on Windows and Ubuntu with Python 3.10 and 3.12. Each job builds an sdist,
 builds a wheel from that sdist, installs the wheel with the test extra,
 checks dependencies and runs `python -I -m pytest -v tests`. In a pull
 request, open **Checks**, choose a job and expand the test step to see each
-result. Use a clean environment for local reproduction.
+result. The notebook test launches a temporary kernel and verifies that
+a plot appears both inline and in a checkpoint. Use a clean environment
+that allows local Jupyter connections for this test.
 
 ## Portable setup without installing MMJL
 

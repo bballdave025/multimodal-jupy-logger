@@ -16,7 +16,7 @@ dependencies = ["ipython>=8"]
 [project.optional-dependencies]
 notebook = ["jupyterlab", "ipykernel", "matplotlib"]
 pdf = ["nbformat", "nbconvert[webpdf]", "traitlets"]
-test = ["pytest>=7", "ipykernel>=6", "matplotlib>=3.6"]
+test = ["pytest>=7", "ipykernel>=6", "nbclient>=0.8", "nbformat>=5", "matplotlib>=3.6"]
 
 [project.urls]
 Repository = "https://github.com/bballdave025/multimodal-jupy-logger"
