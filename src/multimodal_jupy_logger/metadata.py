@@ -88,20 +88,29 @@ def build_log_header(
       title: str = "Multimodal Jupy Logger Backup",
       source_name: str | None = None,
       output_name: str | None = None,
+      *,
+      include_identity: bool = True,
     ) -> str:
   '''
   Build a reusable Markdown provenance header.
 
   @TODO  Add project/repo metadata.
   @TODO  Add manifest path.
-  @TODO  Add configurable privacy redaction.
   '''
   
   meta = {}
   source_line = ""
   output_line = ""
   
-  meta = get_system_metadata()
+  identity = ""
+  if include_identity:
+    meta = get_system_metadata()
+    identity = (
+        f'Machine, user, etc.: {meta["domain_prefix"]} '
+        f'{meta["username"]}@{meta["machine"]}\n'
+    )
+  else:
+    meta = {"timestamp": jupy_stamp()}
   
   if source_name is not None:
     source_line = f"Source: {source_name}\n"
@@ -114,8 +123,7 @@ def build_log_header(
   return f'''**{title}**
 
 {source_line}{output_line}Timestamp: {meta["timestamp"]}
-Machine, user, etc.: {meta["domain_prefix"]} {meta["username"]}@{meta["machine"]}
-
+{identity}
 ---
 
 ---

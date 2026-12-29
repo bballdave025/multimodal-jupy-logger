@@ -121,6 +121,10 @@ def build_arg_parser() -> argparse.ArgumentParser:
       help="Check that manifest artifact paths exist.",
   )
   
+  checkpoint = subparsers.add_parser(
+      "checkpoint", help="Save a portable ZIP of the current log.",
+  )
+  checkpoint.add_argument("--label", default="checkpoint")
   return parser
 ##endof:  build_arg_parser()
 
@@ -131,16 +135,11 @@ def main(argv: list[str] | None = None):
   Run the command interface.
   '''
   
-  parser = None
-  args = None
-  logger = None
+  return _dispatch(build_arg_parser().parse_args(argv))
+
+
+def _dispatch(args):
   out_paths = []
-  idx = 0
-  raw_path = ""
-  label = ""
-  
-  parser = build_arg_parser()
-  args = parser.parse_args(argv)
   logger = MultimodalJupyLogger(root=args.root)
   
   if args.command == "html":
@@ -174,11 +173,23 @@ def main(argv: list[str] | None = None):
     return logger.validate_manifest()
   ##endof:  if args.command == "validate"
   
-  parser.error(f"Unknown command: {args.command}")
-##endof:  main(...)
+  if args.command == "checkpoint":
+    return logger.checkpoint(args.label)
+  raise ValueError(f"Unknown command: {args.command}")
+
+
+def console_main() -> int:
+  """Translate Python return values to a shell exit status."""
+  args = build_arg_parser().parse_args()
+  result = _dispatch(args)
+  if args.command == "checkpoint":
+    print(result)
+  if args.command == "validate" and result:
+    return 1
+  return 0
 
 
 
 if __name__ == "__main__":
-  main()
+  raise SystemExit(console_main())
 ##endof:  if __name__ == "__main__"

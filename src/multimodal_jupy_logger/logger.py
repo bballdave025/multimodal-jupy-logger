@@ -20,6 +20,8 @@ import os
 import re
 from pathlib import Path
 from urllib.parse import quote
+from uuid import uuid4
+from zipfile import ZIP_DEFLATED, ZipFile
 
 from multimodal_jupy_logger.metadata import build_log_header, jupy_stamp
 
@@ -165,6 +167,7 @@ class MultimodalJupyLogger:
     self.staging_dir = self.staging
     self.timelines = self.root / "timelines"
     self.manifest = self.root / "manifest.tsv"
+    self.checkpoints = self.root / "checkpoints"
     
     self.artifacts.mkdir(parents=True, exist_ok=True)
     self.staging.mkdir(parents=True, exist_ok=True)
@@ -765,7 +768,6 @@ class MultimodalJupyLogger:
 
     @TODO  Add MIME/header consistency checks.
     @TODO  Add relative-path repair suggestions.
-    @TODO  Add optional strict mode with nonzero CLI exit codes.
     '''
     
     rows = []
@@ -777,9 +779,8 @@ class MultimodalJupyLogger:
     for row in rows:
       path = self._resolve_artifact_path(row.get("path", ""))
       
-      if not path.exists():
+      if not path.is_file():
         missing.append(path)
-      ##endof:  if not path.exists()
     ##endof:  for row in rows
     
     print(f"Manifest: {self.manifest}")
@@ -795,7 +796,46 @@ class MultimodalJupyLogger:
   
   
   
-  def build_html(self, out_path: str | Path | None = None) -> Path:
+  def checkpoint(self, label: str = "checkpoint") -> Path:
+    """Archive the log so far. Future captures still append to this log.
+
+    Use one writer per log. Only artifacts listed in the manifest belong
+    in a checkpoint. Keep private scratch files and prior ZIPs out.
+    """
+    artifacts = {}
+    for row in self.read_manifest_rows():
+      name = row.get("path", "")
+      path = self._resolve_artifact_path(name)
+      if (not path.is_relative_to(self.artifacts)
+          or name != path.relative_to(self.root).as_posix()):
+        raise ValueError(f"Expected a relative path under artifacts/: {name!r}")
+      if not path.is_file():
+        raise FileNotFoundError(path)
+      artifacts[name] = path
+
+    # Omit the machine and login from the header. Captured content is verbatim.
+    html_path = self.build_html(include_identity=False)
+    md_path = self.build_markdown(include_identity=False)
+    self.checkpoints.mkdir(exist_ok=True)
+    filename = f"{jupy_stamp()}_{safe_label(label)[:48]}_{uuid4().hex[:8]}.zip"
+    target = self.checkpoints / filename
+    with target.open("xb") as stream:
+      try:
+        with ZipFile(stream, "w", compression=ZIP_DEFLATED) as archive:
+          for path in (self.manifest, html_path, md_path):
+            archive.write(path, path.relative_to(self.root).as_posix())
+          for name, path in artifacts.items():
+            archive.write(path, name)
+      except BaseException:
+        stream.close()  # Windows requires a closed handle before unlinking.
+        target.unlink(missing_ok=True)
+        raise
+    return target
+
+
+  def build_html(
+      self, out_path: str | Path | None = None, *, include_identity: bool = True,
+  ) -> Path:
     '''
     Build an HTML timeline from the manifest.
 
@@ -826,6 +866,7 @@ class MultimodalJupyLogger:
             build_log_header(
                 title="Multimodal Jupy Logger HTML Timeline",
                 output_name=self._manifest_path_text(out_path),
+                include_identity=include_identity,
             )
         ),
         "</pre>",
@@ -894,7 +935,9 @@ class MultimodalJupyLogger:
   
   
   
-  def build_markdown(self, out_path: str | Path | None = None) -> Path:
+  def build_markdown(
+      self, out_path: str | Path | None = None, *, include_identity: bool = True,
+  ) -> Path:
     '''
     Build a Markdown timeline from the manifest.
 
@@ -923,6 +966,7 @@ class MultimodalJupyLogger:
         build_log_header(
             title="Multimodal Jupy Logger Markdown Timeline",
             output_name=self._manifest_path_text(out_path),
+            include_identity=include_identity,
         ),
         "",
     ]

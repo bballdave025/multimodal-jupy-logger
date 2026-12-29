@@ -12,11 +12,91 @@ Quick and accessible descriptions of the technical mechanisms behind these ideas
 
 > § Short descriptions of efficient technical mechanisms
 
-## Quick Start
+## Install in a notebook environment
 
-MMJL is currently designed to be used as a drop-in source tree. The notebook
-makes source selection, environment state, and log naming explicit near the
-top.
+Use Python 3.10 or later. From a checkout containing `pyproject.toml`, run
+`python -m pip install .` in the kernel's environment. To install the
+packaging branch directly with Git available, run this in a terminal.
+
+```powershell
+python -m pip install "git+https://github.com/bballdave025/multimodal-jupy-logger.git@pip-installable-mmjl"
+python -m pip check
+```
+
+Replace the branch with a commit SHA for a reproducible installation.
+An existing IPython notebook only needs the base package. From a checkout,
+use `python -m pip install ".[notebook]"` for JupyterLab, a kernel and
+Matplotlib. The experimental `[pdf]` extra adds the WebPDF dependencies.
+PDF export also needs a compatible browser. No ML framework is required.
+
+Restart the kernel after installation. Skip the source-selection cells
+below when using the installed package. Start with this notebook cell.
+
+```python
+from multimodal_jupy_logger import start_notebook
+
+log = start_notebook("exploration", directory="private_logs")
+print(log.root)
+```
+
+Put the following magic on the first line of a separate cell.
+
+```python
+%%jupy_tee --label example --raise-errors
+print("First observation")
+```
+
+Save a development checkpoint from another cell.
+
+```python
+archive = log.checkpoint("before-review")
+print(archive)
+```
+
+Continue running tagged cells. A later checkpoint includes earlier captures
+and the new results. Each call creates a fresh ZIP under `checkpoints/`.
+The ZIP contains `manifest.tsv`, the referenced files in `artifacts/` and
+HTML and Markdown in `timelines/`. Extract the whole ZIP before opening
+either timeline. The live log keeps its sequence numbers. Run the same
+setup cell after restarting the kernel to resume it.
+
+- `directory` selects the parent of `jupy_log_exploration`. If omitted,
+  MMJL uses `MMJL_LOG_DIR`, falling back to the kernel's working directory.
+  An absolute path keeps the log location stable across launches.
+- Use one writer per log. Choose a different slug for each notebook.
+  For exact legacy paths, `register_jupy_logger(root=...)` still works.
+- Only tagged cells and explicitly logged files enter the timeline.
+  Add `--pin-output` to skip the cell source. With `--raise-errors`, a
+  failed cell records the traceback and propagates the error to Jupyter.
+- `%jupy_checkpoint before-review` creates the same archive. From a shell,
+  use `mmjl --root private_logs/jupy_log_exploration validate` or
+  `mmjl --root private_logs/jupy_log_exploration checkpoint --label review`.
+  Validation exits with status 1 if a listed file is missing.
+- Checkpoint headers omit the account and host. **Review the contents
+  before sharing.** Code, tracebacks, images and other outputs may still
+  contain private information. Only open HTML and SVG from trusted sources.
+
+### Test a built package
+
+The [package workflow](.github/workflows/package.yml) runs the same tests
+on Windows and Ubuntu with Python 3.10 and 3.12. Each job builds an sdist,
+builds a wheel from that sdist, installs the wheel with the test extra,
+checks dependencies and runs `python -I -m pytest -v tests`. In a pull
+request, open **Checks**, choose a job and expand the test step to see each
+result. The notebook test launches a temporary kernel and verifies that
+a plot appears both inline and in a checkpoint. Use a clean environment
+that allows local Jupyter connections for this test.
+
+## Portable setup without installing MMJL
+
+Use the [transfer instructions](docs/getting_started/setup_emails/01_email_sagemaker_setup_instructions.md)
+when only copy and paste is available. Emails 03 through 06 contain a
+standalone source snapshot and requirements. Use the notebook JSON in
+email 02 to locate that source and run the smoke test. This snapshot
+predates the installed package's new checkpoint API. For the current
+features, transfer the entire current `src/multimodal_jupy_logger/`
+directory and use the source-selection approach below. IPython is required.
+The plotting smoke test also needs Matplotlib and a working Jupyter kernel.
 
 Detailed guides:
 

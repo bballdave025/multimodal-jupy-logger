@@ -25,6 +25,7 @@ ipython_config.py
 
 # MMJL generated local logs/artifacts
 jupy_log/
+jupy_log_*/
 mlu_wjupy_log/
 test_jupy_log/
 test_outputs/

@@ -20,6 +20,7 @@ from multimodal_jupy_logger.magics import (
   MultimodalJupyLoggerMagics,
   jupy_logger_register,
   register_jupy_logger,
+  start_notebook,
 )
 
 __all__ = [
@@ -30,6 +31,7 @@ __all__ = [
   "print_environment_check",
   "print_package_checks",
   "register_jupy_logger",
+  "start_notebook",
 ]
 
 ##endof:  __all__
