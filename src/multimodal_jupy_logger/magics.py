@@ -12,6 +12,8 @@ a package.
 from __future__ import annotations
 
 import argparse
+import os
+import re
 import shlex
 import sys
 import traceback
@@ -120,6 +122,10 @@ class MultimodalJupyLoggerMagics(Magics):
         ),
     )
 
+    parser.add_argument(
+        "--raise-errors", action="store_true",
+        help="Propagate cell failures after saving the traceback.",
+    )
     return parser
   ##endof:  _build_capture_parser(...)
 
@@ -346,6 +352,8 @@ class MultimodalJupyLoggerMagics(Magics):
           f"[MMJL] %%{magic_name} captured an execution error.",
           file=sys.stderr,
       )
+      if args.raise_errors:
+        execution_result.raise_error()
     ##endof:  if error is not None
 
     return None
@@ -523,43 +531,41 @@ class MultimodalJupyLoggerMagics(Magics):
     self.logger.validate_manifest()
     return None
   ##endof:  jupy_validate(...)
-##endof:  class MultimodalJupyLoggerMagics
+
+  @line_magic
+  def jupy_checkpoint(self, line: str = ""):
+    """Create a checkpoint ZIP with an optional label."""
+    print(self.logger.checkpoint(line.strip() or "checkpoint"))
 
 
+def start_notebook(
+    slug: str, *, directory: str | Path | None = None,
+) -> MultimodalJupyLogger:
+  """Open or resume a log in a writable project folder and install its magics."""
+  if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", slug):
+    raise ValueError("Use 1-64 letters, digits, underscores or hyphens, starting with a letter or digit.")
+  if directory is None:
+    directory = os.environ.get("MMJL_LOG_DIR") or Path.cwd()
+  return register_jupy_logger(Path(directory).expanduser() / f"jupy_log_{slug}")
 
-def register_jupy_logger(root: str | Path = "jupy_log") -> None:
-  '''
-  Register MMJL magics in the active IPython session.
-  '''
 
-  ip = None
-
-  try:
-    ip = get_ipython()
-  except NameError:
-    ip = None
-  ##endof:  try/except NameError
-
+def register_jupy_logger(root: str | Path = "jupy_log") -> MultimodalJupyLogger:
+  """Register the magics and return the logger they use."""
+  ip = get_ipython()
   if ip is None:
     raise RuntimeError("No active IPython session found.")
-  ##endof:  if ip is None
-
-  class BoundMultimodalJupyLoggerMagics(MultimodalJupyLoggerMagics):
-    def __init__(self, shell):
-      super().__init__(shell, root=root)
-    ##endof:  __init__(...)
-  ##endof:  BoundMultimodalJupyLoggerMagics
-
-  ip.register_magics(BoundMultimodalJupyLoggerMagics)
+  magics = MultimodalJupyLoggerMagics(ip, root=root)
+  ip.register_magics(magics)
 
   print(
       (
           "[DONE] Registered: %jupy_save, %jupy_file, "
           "%%jupy_log, %%jupy_capture, %%jupy_tee, "
           "%jupy_markdown, %jupy_html, "
-          "%jupy_inspect, %jupy_validate"
+          "%jupy_inspect, %jupy_validate, %jupy_checkpoint"
       )
   )
+  return magics.logger
 ##endof:  register_jupy_logger()
 
 

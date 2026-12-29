@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "multimodal-jupy-logger"
+version = "0.1.0"
+description = "Capture Jupyter outputs and create portable HTML and Markdown timelines."
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{name = "David Black"}]
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = ["ipython>=8"]
+
+[project.optional-dependencies]
+notebook = ["jupyterlab", "ipykernel", "matplotlib"]
+pdf = ["nbformat", "nbconvert[webpdf]", "traitlets"]
+test = ["pytest>=7", "ipykernel>=6", "matplotlib>=3.6"]
+
+[project.urls]
+Repository = "https://github.com/bballdave025/multimodal-jupy-logger"
+
+[project.scripts]
+mmjl = "multimodal_jupy_logger.mmjl_cli:console_main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["multimodal_jupy_logger", "multimodal_jupy_logger.*"]
+namespaces = false
